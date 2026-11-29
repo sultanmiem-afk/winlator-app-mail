@@ -128,6 +128,15 @@ public abstract class GPUHelper {
         return (short)(matcher.find() ? Integer.parseInt(matcher.group(1)) : 0);
     }
 
+    /**
+     * Returns true when the active OpenGL renderer identifies the Arm Mali-G57 GPU family.
+     * Renderer detection is preferred over SoC-name heuristics because OEM build properties vary.
+     */
+    public static boolean isMaliG57(Context context) {
+        String renderer = glGetRenderer(context);
+        return renderer != null && renderer.toLowerCase(Locale.ENGLISH).contains("mali-g57");
+    }
+
     public static int vkMakeVersion(String value) {
         final Pattern pattern = Pattern.compile("([0-9]+)\\.([0-9]+)\\.?([0-9]+)?");
         Matcher matcher = pattern.matcher(value);
