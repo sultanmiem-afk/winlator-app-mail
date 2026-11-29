@@ -79,8 +79,8 @@ public abstract class GraphicsDrivers {
     }
 
     public static String getDefaultDriver(Context context) {
-        // Turnip is an Adreno Vulkan driver; never select it for Arm Mali GPUs.
-        if (GPUHelper.isMaliG57(context)) {
+        // Turnip targets Adreno. Keep all Arm Mali devices on the Mali-safe path.
+        if (GPUHelper.isMaliGpu(context)) {
             return GraphicsDrivers.VORTEK+","+GraphicsDrivers.GLADIO;
         }
         if (GPUHelper.getAdrenoModelId(context) > 0) {
