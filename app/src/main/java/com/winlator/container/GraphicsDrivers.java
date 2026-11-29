@@ -79,6 +79,13 @@ public abstract class GraphicsDrivers {
     }
 
     public static String getDefaultDriver(Context context) {
-        return GPUHelper.getAdrenoModelId(context) > 0 ? GraphicsDrivers.TURNIP+","+GraphicsDrivers.DEFAULT_OPENGL_DRIVER : GraphicsDrivers.VORTEK+","+GraphicsDrivers.DEFAULT_OPENGL_DRIVER;
+        // Turnip is an Adreno Vulkan driver; never select it for Arm Mali GPUs.
+        if (GPUHelper.isMaliG57(context)) {
+            return GraphicsDrivers.VORTEK+","+GraphicsDrivers.GLADIO;
+        }
+        if (GPUHelper.getAdrenoModelId(context) > 0) {
+            return GraphicsDrivers.TURNIP+","+GraphicsDrivers.DEFAULT_OPENGL_DRIVER;
+        }
+        return GraphicsDrivers.VORTEK+","+GraphicsDrivers.DEFAULT_OPENGL_DRIVER;
     }
 }
