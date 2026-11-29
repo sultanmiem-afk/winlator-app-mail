@@ -3,6 +3,7 @@ package com.winlator.core;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.opengl.EGL14;
+import android.os.Build;
 
 import androidx.collection.ArrayMap;
 import androidx.preference.PreferenceManager;
@@ -129,12 +130,58 @@ public abstract class GPUHelper {
     }
 
     /**
-     * Returns true when the active OpenGL renderer identifies the Arm Mali-G57 GPU family.
-     * Renderer detection is preferred over SoC-name heuristics because OEM build properties vary.
+     * Renderer checks are the primary GPU signal. OEM build properties are used only
+     * as supporting evidence because their values differ between manufacturers.
      */
-    public static boolean isMaliG57(Context context) {
+    public static boolean isMaliGpu(Context context) {
         String renderer = glGetRenderer(context);
-        return renderer != null && renderer.toLowerCase(Locale.ENGLISH).contains("mali-g57");
+        String vendor = glGetVendor(context);
+        String gpuText = ((renderer == null ? "" : renderer) + " " +
+                (vendor == null ? "" : vendor)).toLowerCase(Locale.ENGLISH);
+        return gpuText.contains("mali") || gpuText.contains("arm");
+    }
+
+    public static boolean isMaliG57(Context context) {
+        return isMaliG57Renderer(glGetRenderer(context));
+    }
+
+    public static boolean isMaliG57Renderer(String renderer) {
+        return renderer != null &&
+                renderer.toLowerCase(Locale.ENGLISH).contains("mali-g57");
+    }
+
+    /**
+     * Detects the MT6789 family used by Helio G99. Build.SOC_MODEL is only
+     * available from Android 12; older devices are checked using OEM board fields.
+     */
+    public static boolean isHelioG99(Context context) {
+        StringBuilder identifiers = new StringBuilder();
+        if (Build.VERSION.SDK_INT >= 31) {
+            identifiers.append(Build.SOC_MODEL).append(' ');
+        }
+        identifiers.append(Build.HARDWARE).append(' ')
+                .append(Build.BOARD).append(' ')
+                .append(Build.DEVICE);
+        String value = identifiers.toString().toLowerCase(Locale.ENGLISH);
+        return value.contains("mt6789") || value.contains("helio g99");
+    }
+
+    public static boolean isHelioG99MaliG57(Context context) {
+        return isHelioG99(context) && isMaliG57(context);
+    }
+
+    public static boolean isArm64Device() {
+        for (String abi : Build.SUPPORTED_ABIS) {
+            if ("arm64-v8a".equalsIgnoreCase(abi)) return true;
+        }
+        return false;
+    }
+
+    public static String getHardwareProfile(Context context) {
+        if (isHelioG99MaliG57(context)) return "helio-g99-mali-g57-mc2-arm64";
+        if (isMaliG57(context)) return "arm-mali-g57";
+        if (getAdrenoModelId(context) > 0) return "qualcomm-adreno";
+        return "generic";
     }
 
     public static int vkMakeVersion(String value) {
